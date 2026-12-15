@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6536a5">
+<title>嵐電運用情報共有</title>
+<style>
+:root{--p:#6536a5;--d:#482477;--bg:#f7f5fa;--line:#e9e4ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#292536;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding-bottom:78px}header{background:linear-gradient(120deg,#7548b2,#4c287d);color:white;padding:24px 18px}header small{opacity:.8;letter-spacing:.1em}header h1{font-size:23px;margin:7px 0}header p{font-size:13px;margin:0}main{max-width:850px;margin:auto;padding:16px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:17px;margin:12px 0}.card h2{font-size:18px;color:var(--d);margin:0 0 9px}.muted{font-size:13px;color:#77717f;line-height:1.7}.empty{background:#faf9fc;border-radius:10px;text-align:center;padding:22px 10px;color:#77717f;font-size:13px}.quick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.quick button{border:1px solid var(--line);border-radius:12px;background:white;padding:14px;text-align:left;color:#292536}.quick b{display:block;font-size:20px;color:var(--p);margin-bottom:5px}nav{position:fixed;bottom:0;left:0;right:0;background:white;border-top:1px solid var(--line);display:flex;padding:8px 2px calc(8px + env(safe-area-inset-bottom))}nav button{flex:1;border:0;background:none;color:#77717f;font-size:10px}nav button span{display:block;font-size:20px;margin-bottom:3px}nav button.active{color:var(--p);font-weight:bold}.calendar{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}.calendar div{text-align:center;padding:10px 2px;border-radius:8px;background:#f6f2fa;font-size:12px}.calendar .head{background:white;font-weight:bold}.calendar .today{background:var(--p);color:white}.month{border:1px solid var(--line);background:white;border-radius:8px;padding:6px 12px;color:var(--p)}@media(min-width:650px){.quick{grid-template-columns:repeat(4,1fr)}}
+</style>
+</head>
+<body>
+<header><small>ARASHIYAMA ELECTRIC RAILWAY</small><h1>🚃 嵐電運用情報共有</h1><p>嵐電の運用情報をみんなで共有</p></header>
+<main id="app"></main>
+<nav><button class="active" data-page="home"><span>⌂</span>ホーム</button><button data-page="ops"><span>▤</span>運用表</button><button data-page="position"><span>🚋</span>在線</button><button data-page="calendar"><span>▦</span>カレンダー</button><button data-page="more"><span>•••</span>その他</button></nav>
+<script>
+const app=document.getElementById('app');
+const views={
+home:'<section class="card"><h2>嵐電運用情報共有へようこそ</h2><p class="muted">嵐電の車両運用・在線情報・カレンダーを確認できるサイトです。現在、運用データは準備中です。</p></section><div class="quick"><button data-go="ops"><b>▤</b>運用表</button><button data-go="position"><b>🚋</b>車両在線</button><button data-go="calendar"><b>▦</b>運用カレンダー</button><button data-go="more"><b>•••</b>車両・過去の運用</button></div><section class="card"><h2>お知らせ</h2><div class="empty">現在、お知らせはありません。</div></section>',
+ops:'<section class="card"><h2>運用表</h2><p class="muted">日付ごとの運用番号と担当車両を表示します。</p><div class="empty">運用データはまだありません。</div></section><section class="card"><h2>過去の運用</h2><div class="empty">過去の運用データはまだありません。</div></section>',
+position:'<section class="card"><h2>車両在線情報</h2><p class="muted">管理者による更新内容を表示します。</p><div class="empty">在線情報はまだ登録されていません。</div></section>',
+more:'<section class="card"><h2>車両一覧</h2><div class="empty">車両情報はまだ登録されていません。</div></section><section class="card"><h2>時刻表</h2><div class="empty">時刻表情報は準備中です。</div></section><section class="card"><h2>このサイトについて</h2><p class="muted">嵐電の運用情報を共有するためのサイトです。</p></section><section class="card"><h2>運用管理ツール</h2><p class="muted">管理者専用ログインとデータ管理機能は開発中です。</p></section>'
+};
+function render(page){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));app.innerHTML=views[page]||views.home;app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>render(b.dataset.go));if(page==='calendar')calendar();}
+function calendar(){let now=new Date(),y=now.getFullYear(),m=now.getMonth();app.innerHTML='<section class="card"><h2>運用カレンダー</h2><div style="display:flex;justify-content:space-between;align-items:center"><button class="month" id="prev">‹</button><b id="label"></b><button class="month" id="next">›</button></div><div class="calendar" id="days" style="margin-top:12px"></div><p class="muted">日付を選ぶと、その日の運用情報を確認できます。</p><div id="chosen" class="empty">日付を選択してください。</div></section>';function draw(){document.getElementById('label').textContent=y+'年 '+(m+1)+'月';let el=document.getElementById('days');let names=['日','月','火','水','木','金','土'];el.innerHTML=names.map(n=>'<div class="head">'+n+'</div>').join('');let first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++)el.innerHTML+='<div></div>';for(let d=1;d<=last;d++){let c=y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate()?'today':'';el.innerHTML+='<div class="'+c+'" data-day="'+d+'">'+d+'</div>'}el.querySelectorAll('[data-day]').forEach(x=>x.onclick=()=>document.getElementById('chosen').textContent=y+'年'+(m+1)+'月'+x.dataset.day+'日：運用情報はまだ登録されていません。');}draw();document.getElementById('prev').onclick=()=>{m--;if(m<0){m=11;y--}draw()};document.getElementById('next').onclick=()=>{m++;if(m>11){m=0;y++}draw()};}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>render(b.dataset.page));render('home');
+</script>
+</body>
+</html>
