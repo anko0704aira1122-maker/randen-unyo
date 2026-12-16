@@ -32,13 +32,14 @@ alter table public.operation_columns enable row level security;
 alter table public.public_members enable row level security;
 alter table public.public_operation_posts enable row level security;
 
+create or replace view public.public_member_directory as
+select member_no, display_name from public.public_members;
+
 drop policy if exists "columns public read" on public.operation_columns;
 create policy "columns public read" on public.operation_columns for select to anon, authenticated using (true);
 drop policy if exists "columns admin manage" on public.operation_columns;
 create policy "columns admin manage" on public.operation_columns for all to authenticated using (public.is_admin()) with check (public.is_admin());
 
-drop policy if exists "members public read" on public.public_members;
-create policy "members public read" on public.public_members for select to anon, authenticated using (true);
 
 drop policy if exists "posts public read" on public.public_operation_posts;
 create policy "posts public read" on public.public_operation_posts for select to anon, authenticated using (true);
@@ -95,18 +96,19 @@ language plpgsql
 security definer
 set search_path = public, extensions
 as $$
-declare v_member_id uuid; v_owner uuid;
+declare v_member_id uuid; v_deleted integer;
 begin
   select id into v_member_id from public.public_members
   where member_no=p_member_no and recovery_hash=extensions.crypt(p_recovery_code,recovery_hash);
   if v_member_id is null then raise exception '会員番号または引き継ぎコードが違います'; end if;
   delete from public.public_operation_posts where id=p_post_id and member_id=v_member_id;
-  get diagnostics v_owner = row_count;
-  return v_owner is not null;
+  get diagnostics v_deleted = row_count;
+  return v_deleted > 0;
 end;
 $$;
 
-grant select on public.operation_columns, public.public_members, public.public_operation_posts to anon, authenticated;
+revoke all on public.public_members from anon, authenticated;
+grant select on public.public_member_directory, public.operation_columns, public.public_operation_posts to anon, authenticated;
 grant insert, update, delete on public.operation_columns to authenticated;
 grant delete on public.public_operation_posts to authenticated;
 grant execute on function public.register_public_member(text) to anon, authenticated;
