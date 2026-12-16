@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#6536a5">
+<title>運用管理ツール｜嵐電運用情報共有</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--p:#6536a5;--d:#482477;--bg:#f7f5fa;--line:#e9e4ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#292536;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding-bottom:30px}header{background:linear-gradient(120deg,#7548b2,#4c287d);color:white;padding:22px 18px}header h1{font-size:22px;margin:6px 0}header a{color:white;font-size:13px}main{max-width:760px;margin:auto;padding:14px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}.card h2{font-size:18px;color:var(--d);margin:0 0 12px}label{display:block;font-size:13px;margin:10px 0 5px;color:#625b6c}input,select,textarea{width:100%;padding:11px;border:1px solid #dcd5e6;border-radius:9px;font-size:16px;background:white;color:#292536}button{border:0;border-radius:10px;padding:11px 15px;background:var(--p);color:white;font-size:15px;font-weight:600;margin:8px 6px 0 0}button.secondary{background:#eee8f5;color:var(--d)}button.danger{background:#a33d54}.muted{font-size:13px;color:#77717f;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:8px 0}.hidden{display:none}.status{font-size:13px;padding:9px;background:#f5f1fa;border-radius:8px;margin-top:10px;white-space:pre-wrap}@media(max-width:520px){.row{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><a href="./">← 公開サイトへ戻る</a><h1>🚃 運用管理ツール</h1><div style="font-size:13px;opacity:.85">管理者専用</div></header>
+<main>
+<section class="card" id="setup">
+<h2>データベース接続設定</h2>
+<p class="muted">SupabaseのProject URLと公開用anon keyを入力してください。Service role keyやパスワードは絶対に入力しないでください。</p>
+<label>Project URL</label><input id="projectUrl" placeholder="https://xxxx.supabase.co" autocomplete="url">
+<label>公開用 anon key</label><textarea id="anonKey" rows="3" placeholder="eyJ..."></textarea>
+<button id="connect">接続する</button><div id="setupMsg" class="status">まだ接続されていません。</div>
+</section>
+<section class="card hidden" id="auth">
+<h2>管理者ログイン</h2>
+<label>メールアドレス</label><input id="email" type="email" autocomplete="username">
+<label>パスワード</label><input id="password" type="password" autocomplete="current-password">
+<button id="login">ログイン</button><button class="secondary" id="logout">ログアウト</button>
+<div id="authMsg" class="status"></div>
+</section>
+<div id="tools" class="hidden">
+<section class="card"><h2>車両を登録</h2>
+<div class="row"><div><label>車両番号</label><input id="vehicleNo" placeholder="例：モボ101"></div><div><label>形式・種類</label><input id="vehicleType" placeholder="例：モボ"></div></div>
+<label>車体色</label><input id="vehicleColor" type="color" value="#6536a5">
+<label>メモ</label><input id="vehicleNotes" placeholder="任意">
+<button id="addVehicle">車両を登録</button><div id="vehicleMsg" class="status"></div><div id="vehicleList"></div>
+</section>
+<section class="card"><h2>運用を登録</h2>
+<label>運用日</label><input id="opDate" type="date">
+<div class="row"><div><label>運番</label><input id="opNumber" placeholder="例：A01"></div><div><label>担当車両</label><select id="opVehicles" multiple size="3"></select></div></div>
+<label>メモ</label><input id="opNotes" placeholder="任意">
+<button id="addOperation">運用を登録</button><div id="opMsg" class="status"></div><div id="operationList"></div>
+</section>
+</div>
+</main>
+<script>
+let client=null;
+const $=id=>document.getElementById(id);
+function msg(id,text){$(id).textContent=text}
+function show(id,on){$(id).classList.toggle('hidden',!on)}
+$('connect').onclick=()=>{
+ const url=$('projectUrl').value.trim(),key=$('anonKey').value.trim();
+ if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){msg('setupMsg','Project URLと公開用anon keyを確認してください。');return}
+ try{client=window.supabase.createClient(url,key);show('auth',true);msg('setupMsg','接続設定を読み込みました。ログインしてください。');}
+ catch(e){msg('setupMsg','接続設定を確認してください。')}
+};
+$('login').onclick=async()=>{
+ if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
+ const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+ if(error){msg('authMsg','ログインできませんでした。メールアドレスとパスワードを確認してください。');return}
+ const {data}=await client.auth.getUser();
+ const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
+ if(!admin){await client.auth.signOut();msg('authMsg','このアカウントには管理者権限がありません。');return}
+ msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();
+};
+$('logout').onclick=async()=>{if(client)await client.auth.signOut();show('tools',false);msg('authMsg','ログアウトしました。')};
+async function refresh(){
+ const {data:vs}=await client.from('vehicles').select('*').order('vehicle_number');
+ $('vehicleList').innerHTML=(vs||[]).map(v=>'<div class="item"><b>'+esc(v.vehicle_number)+'</b> <span class="muted">'+esc(v.vehicle_type)+'</span><button class="danger" data-del-v="'+v.id+'">削除</button></div>').join('')||'<p class="muted">車両はまだありません。</p>';
+ $('opVehicles').innerHTML=(vs||[]).map(v=>'<option value="'+v.id+'">'+esc(v.vehicle_number)+'</option>').join('');
+ const {data:ops}=await client.from('operations').select('*').order('operation_date',{ascending:false}).limit(30);
+ $('operationList').innerHTML=(ops||[]).map(o=>'<div class="item"><b>'+esc(o.operation_date)+'｜'+esc(o.operation_number)+'</b><div class="muted">'+esc((o.vehicle_ids||[]).map(id=>(vs||[]).find(v=>v.id===id)?.vehicle_number||'').filter(Boolean).join('・'))+'</div><button class="danger" data-del-o="'+o.id+'">削除</button></div>').join('')||'<p class="muted">運用はまだありません。</p>';
+ document.querySelectorAll('[data-del-v]').forEach(b=>b.onclick=async()=>{if(confirm('この車両を削除しますか？')){await client.from('vehicles').delete().eq('id',b.dataset.delV);await refresh()}});
+ document.querySelectorAll('[data-del-o]').forEach(b=>b.onclick=async()=>{if(confirm('この運用を削除しますか？')){await client.from('operations').delete().eq('id',b.dataset.delO);await refresh()}});
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('addVehicle').onclick=async()=>{
+ const number=$('vehicleNo').value.trim();if(!number){msg('vehicleMsg','車両番号を入力してください。');return}
+ const {error}=await client.from('vehicles').insert({vehicle_number:number,vehicle_type:$('vehicleType').value.trim(),body_color:$('vehicleColor').value,notes:$('vehicleNotes').value.trim()});
+ msg('vehicleMsg',error?'登録できませんでした。車両番号が重複していないか確認してください。':'車両を登録しました。');
+ if(!error){$('vehicleNo').value='';$('vehicleType').value='';$('vehicleNotes').value='';await refresh()}
+};
+$('addOperation').onclick=async()=>{
+ const date=$('opDate').value,num=$('opNumber').value.trim();if(!date||!num){msg('opMsg','運用日と運番を入力してください。');return}
+ const vehicle_ids=Array.from($('opVehicles').selectedOptions).map(o=>o.value);
+ const {error}=await client.from('operations').insert({operation_date:date,operation_number:num,vehicle_ids,notes:$('opNotes').value.trim()});
+ msg('opMsg',error?'登録できませんでした。入力内容を確認してください。':'運用を登録しました。');
+ if(!error){$('opNumber').value='';$('opNotes').value='';await refresh()}
+};
+$('opDate').value=new Date().toISOString().slice(0,10);
+</script>
+</body></html>
