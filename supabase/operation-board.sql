@@ -114,3 +114,47 @@ grant delete on public.public_operation_posts to authenticated;
 grant execute on function public.register_public_member(text) to anon, authenticated;
 grant execute on function public.create_public_operation_post(bigint,text,uuid,date,text,uuid[],text) to anon, authenticated;
 grant execute on function public.delete_own_public_operation_post(bigint,text,uuid) to anon, authenticated;
+
+
+-- 投稿者本人が、引き継ぎコードで認証して表示名を変更する
+create or replace view public.public_member_directory as
+select id, member_no, display_name from public.public_members;
+
+create or replace function public.update_public_member_name(
+  p_member_no bigint,
+  p_recovery_code text,
+  p_display_name text
+)
+returns boolean
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_member_id uuid;
+  v_name text;
+begin
+  v_name := trim(coalesce(p_display_name, ''));
+  if length(v_name) < 1 or length(v_name) > 24 then
+    raise exception '名前は1〜24文字で入力してください';
+  end if;
+
+  select id into v_member_id
+  from public.public_members
+  where member_no = p_member_no
+    and recovery_hash = extensions.crypt(p_recovery_code, recovery_hash);
+
+  if v_member_id is null then
+    raise exception '会員番号または引き継ぎコードが違います';
+  end if;
+
+  update public.public_members
+  set display_name = v_name
+  where id = v_member_id;
+
+  return true;
+end;
+$$;
+
+grant select on public.public_member_directory to anon, authenticated;
+grant execute on function public.update_public_member_name(bigint, text, text) to anon, authenticated;
