@@ -33,7 +33,7 @@
 <label>グループ名</label><input id="vehicleGroup" placeholder="例：モボ101形">
 <div class="row"><div><label>グループの表示順（小さい数字が先）</label><input id="groupOrder" type="number" value="0"></div><div><label>車両の表示順（小さい数字が先）</label><input id="vehicleOrder" type="number" value="0"></div></div>
 <label>車体色</label><input id="vehicleColor" type="color" value="#6536a5">
-<label>メモ</label><input id="vehicleNotes" placeholder="任意">
+<label>備考</label><textarea id="vehicleNotes" rows="3" placeholder="例：検査中・ラッピング車両・休車中など"></textarea>
 <button id="addVehicle">車両を登録</button><div id="vehicleMsg" class="status"></div><div id="vehicleList"></div>
 </section>
 <section class="card"><h2>運用を登録</h2>
@@ -97,11 +97,11 @@ $('signup').onclick=async()=>{
 $('logout').onclick=async()=>{if(client)await client.auth.signOut();show('tools',false);msg('authMsg','ログアウトしました。')};
 async function refresh(){
  const {data:vs}=await client.from('vehicles').select('*').order('group_order').order('group_name').order('display_order').order('vehicle_number');
- $('vehicleList').innerHTML=(vs||[]).map(v=>'<div class="item"><b>'+esc(v.vehicle_number)+'</b> <span class="muted">'+esc(v.vehicle_type)+'</span><label>グループ名</label><input data-group="'+v.id+'" value="'+esc(v.group_name||'')+'" placeholder="例：モボ101形"><div class="row"><div><label>グループ表示順</label><input data-gorder="'+v.id+'" type="number" value="'+Number(v.group_order||0)+'"></div><div><label>車両表示順</label><input data-vorder="'+v.id+'" type="number" value="'+Number(v.display_order||0)+'"></div></div><button data-save-v="'+v.id+'">設定を保存</button><button class="danger" data-del-v="'+v.id+'">削除</button></div>').join('')||'<p class="muted">車両はまだありません。</p>';
+ $('vehicleList').innerHTML=(vs||[]).map(v=>'<div class="item"><b>'+esc(v.vehicle_number)+'</b> <span class="muted">'+esc(v.vehicle_type)+'</span><label>グループ名</label><input data-group="'+v.id+'" value="'+esc(v.group_name||'')+'" placeholder="例：モボ101形"><div class="row"><div><label>グループ表示順</label><input data-gorder="'+v.id+'" type="number" value="'+Number(v.group_order||0)+'"></div><div><label>車両表示順</label><input data-vorder="'+v.id+'" type="number" value="'+Number(v.display_order||0)+'"></div></div><label>備考</label><textarea data-notes="'+v.id+'" rows="3" placeholder="この車両についての備考">'+esc(v.notes||'')+'</textarea><button data-save-v="'+v.id+'">設定・備考を保存</button><button class="danger" data-del-v="'+v.id+'">削除</button></div>').join('')||'<p class="muted">車両はまだありません。</p>';
  $('opVehicles').innerHTML=(vs||[]).map(v=>'<option value="'+v.id+'">'+esc(v.vehicle_number)+'</option>').join('');
  const {data:ops}=await client.from('operations').select('*').order('operation_date',{ascending:false}).limit(30);
  $('operationList').innerHTML=(ops||[]).map(o=>'<div class="item"><b>'+esc(o.operation_date)+'｜'+esc(o.operation_number)+'</b><div class="muted">'+esc((o.vehicle_ids||[]).map(id=>(vs||[]).find(v=>v.id===id)?.vehicle_number||'').filter(Boolean).join('・'))+'</div><button class="danger" data-del-o="'+o.id+'">削除</button></div>').join('')||'<p class="muted">運用はまだありません。</p>';
- document.querySelectorAll('[data-save-v]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveV;const {error}=await client.from('vehicles').update({group_name:document.querySelector('[data-group="'+id+'"]').value.trim(),group_order:Number(document.querySelector('[data-gorder="'+id+'"]').value)||0,display_order:Number(document.querySelector('[data-vorder="'+id+'"]').value)||0}).eq('id',id);msg('vehicleMsg',error?'設定を保存できませんでした。先にデータベース更新SQLを実行してください。':'車両のグループと表示順を保存しました。');if(!error)await refresh()});
+ document.querySelectorAll('[data-save-v]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveV;const {error}=await client.from('vehicles').update({group_name:document.querySelector('[data-group="'+id+'"]').value.trim(),group_order:Number(document.querySelector('[data-gorder="'+id+'"]').value)||0,display_order:Number(document.querySelector('[data-vorder="'+id+'"]').value)||0,notes:document.querySelector('[data-notes="'+id+'"]').value.trim()}).eq('id',id);msg('vehicleMsg',error?'設定を保存できませんでした。先にデータベース更新SQLを実行してください。':'車両のグループ・表示順・備考を保存しました。');if(!error)await refresh()});
  document.querySelectorAll('[data-del-v]').forEach(b=>b.onclick=async()=>{if(confirm('この車両を削除しますか？')){await client.from('vehicles').delete().eq('id',b.dataset.delV);await refresh()}});
  document.querySelectorAll('[data-del-o]').forEach(b=>b.onclick=async()=>{if(confirm('この運用を削除しますか？')){await client.from('operations').delete().eq('id',b.dataset.delO);await refresh()}});
 }
