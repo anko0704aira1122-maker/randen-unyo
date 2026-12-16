@@ -48,7 +48,7 @@ async function loadOperationsBoard(){
  const board=document.getElementById('operationsBoard'),form=document.getElementById('publicPostArea'),memberArea=document.getElementById('memberArea');if(!board)return;
  const [{data:cols,error:ce},{data:vehicles,error:ve},{data:posts,error:pe},{data:members}] = await Promise.all([
   supabaseClient.from('operation_columns').select('*').order('section_name').order('sort_order'),
-  supabaseClient.from('vehicles').select('id,vehicle_number,vehicle_type').order('display_order').order('vehicle_number'),
+   supabaseClient.from('vehicles').select('id,vehicle_number,vehicle_type,icon_url').order('display_order').order('vehicle_number'),
   supabaseClient.from('public_operation_posts').select('*').order('created_at',{ascending:false}),
   supabaseClient.from('public_member_directory').select('id,member_no,display_name')
  ]);
@@ -61,7 +61,7 @@ async function loadOperationsBoard(){
   const sectionCols=cols.filter(c=>c.section_name===section);
   html+='<h3 style="background:#45596b;color:white;padding:12px;border-radius:8px;margin:14px 0 8px">'+esc(section)+'</h3><div class="board-wrap"><table class="board"><thead><tr><th>車両</th>'+sectionCols.map(col=>'<th>'+esc(col.column_label)+'</th>').join('')+'</tr></thead><tbody>';
   (vehicles||[]).forEach(v=>{
-   html+='<tr><td class="vehicle-cell">'+esc(v.vehicle_number)+'</td>';
+    html+='<tr><td class="vehicle-cell"><div style="display:flex;align-items:center;gap:7px;min-width:105px">'+(v.icon_url?'<img src="'+esc(v.icon_url)+'" alt="" style="width:38px;height:38px;object-fit:contain;background:white;border-radius:6px">':'')+'<span>'+esc(v.vehicle_number)+'</span></div></td>';
    sectionCols.forEach(col=>{
     const cell=(posts||[]).filter(p=>p.column_id===col.id&&(p.vehicle_ids||[]).includes(v.id));
     html+='<td>'+cell.map(p=>{const m=memberMap.get(p.member_id);const own=Number(localStorage.getItem('randenMemberNo'))===Number(m?.member_no)&&!!localStorage.getItem('randenRecoveryCode');return '<span class="board-post">'+esc(p.note||'運用情報')+'<small>'+esc(m?'会員'+m.member_no+' '+m.display_name:'投稿者')+'</small><small>'+esc(p.post_date||'')+'</small>'+(own?'<button data-own-delete="'+p.id+'" style="font-size:10px;padding:4px 6px;margin-top:4px">自分の投稿を削除</button>':'')+'</span>'}).join('')+'</td>';
