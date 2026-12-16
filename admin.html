@@ -29,7 +29,9 @@
 </section>
 <div id="tools" class="hidden">
 <section class="card"><h2>車両を登録</h2>
-<div class="row"><div><label>車両番号</label><input id="vehicleNo" placeholder="例：モボ101"></div><div><label>形式・種類</label><input id="vehicleType" placeholder="例：モボ"></div></div>
+<div class="row"><div><label>車両番号</label><input id="vehicleNo" placeholder="例：101"></div><div><label>形式・種類</label><input id="vehicleType" placeholder="例：モボ"></div></div>
+<label>グループ名</label><input id="vehicleGroup" placeholder="例：モボ101形">
+<div class="row"><div><label>グループの表示順（小さい数字が先）</label><input id="groupOrder" type="number" value="0"></div><div><label>車両の表示順（小さい数字が先）</label><input id="vehicleOrder" type="number" value="0"></div></div>
 <label>車体色</label><input id="vehicleColor" type="color" value="#6536a5">
 <label>メモ</label><input id="vehicleNotes" placeholder="任意">
 <button id="addVehicle">車両を登録</button><div id="vehicleMsg" class="status"></div><div id="vehicleList"></div>
@@ -94,20 +96,21 @@ $('signup').onclick=async()=>{
 };
 $('logout').onclick=async()=>{if(client)await client.auth.signOut();show('tools',false);msg('authMsg','ログアウトしました。')};
 async function refresh(){
- const {data:vs}=await client.from('vehicles').select('*').order('vehicle_number');
- $('vehicleList').innerHTML=(vs||[]).map(v=>'<div class="item"><b>'+esc(v.vehicle_number)+'</b> <span class="muted">'+esc(v.vehicle_type)+'</span><button class="danger" data-del-v="'+v.id+'">削除</button></div>').join('')||'<p class="muted">車両はまだありません。</p>';
+ const {data:vs}=await client.from('vehicles').select('*').order('group_order').order('group_name').order('display_order').order('vehicle_number');
+ $('vehicleList').innerHTML=(vs||[]).map(v=>'<div class="item"><b>'+esc(v.vehicle_number)+'</b> <span class="muted">'+esc(v.vehicle_type)+'</span><label>グループ名</label><input data-group="'+v.id+'" value="'+esc(v.group_name||'')+'" placeholder="例：モボ101形"><div class="row"><div><label>グループ表示順</label><input data-gorder="'+v.id+'" type="number" value="'+Number(v.group_order||0)+'"></div><div><label>車両表示順</label><input data-vorder="'+v.id+'" type="number" value="'+Number(v.display_order||0)+'"></div></div><button data-save-v="'+v.id+'">設定を保存</button><button class="danger" data-del-v="'+v.id+'">削除</button></div>').join('')||'<p class="muted">車両はまだありません。</p>';
  $('opVehicles').innerHTML=(vs||[]).map(v=>'<option value="'+v.id+'">'+esc(v.vehicle_number)+'</option>').join('');
  const {data:ops}=await client.from('operations').select('*').order('operation_date',{ascending:false}).limit(30);
  $('operationList').innerHTML=(ops||[]).map(o=>'<div class="item"><b>'+esc(o.operation_date)+'｜'+esc(o.operation_number)+'</b><div class="muted">'+esc((o.vehicle_ids||[]).map(id=>(vs||[]).find(v=>v.id===id)?.vehicle_number||'').filter(Boolean).join('・'))+'</div><button class="danger" data-del-o="'+o.id+'">削除</button></div>').join('')||'<p class="muted">運用はまだありません。</p>';
+ document.querySelectorAll('[data-save-v]').forEach(b=>b.onclick=async()=>{const id=b.dataset.saveV;const {error}=await client.from('vehicles').update({group_name:$('[data-group="'+id+'"]').value.trim(),group_order:Number($('[data-gorder="'+id+'"]').value)||0,display_order:Number($('[data-vorder="'+id+'"]').value)||0}).eq('id',id);msg('vehicleMsg',error?'設定を保存できませんでした。先にデータベース更新SQLを実行してください。':'車両のグループと表示順を保存しました。');if(!error)await refresh()});
  document.querySelectorAll('[data-del-v]').forEach(b=>b.onclick=async()=>{if(confirm('この車両を削除しますか？')){await client.from('vehicles').delete().eq('id',b.dataset.delV);await refresh()}});
  document.querySelectorAll('[data-del-o]').forEach(b=>b.onclick=async()=>{if(confirm('この運用を削除しますか？')){await client.from('operations').delete().eq('id',b.dataset.delO);await refresh()}});
 }
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 $('addVehicle').onclick=async()=>{
  const number=$('vehicleNo').value.trim();if(!number){msg('vehicleMsg','車両番号を入力してください。');return}
- const {error}=await client.from('vehicles').insert({vehicle_number:number,vehicle_type:$('vehicleType').value.trim(),body_color:$('vehicleColor').value,notes:$('vehicleNotes').value.trim()});
+ const {error}=await client.from('vehicles').insert({vehicle_number:number,vehicle_type:$('vehicleType').value.trim(),group_name:$('vehicleGroup').value.trim(),group_order:Number($('groupOrder').value)||0,display_order:Number($('vehicleOrder').value)||0,body_color:$('vehicleColor').value,notes:$('vehicleNotes').value.trim()});
  msg('vehicleMsg',error?'登録できませんでした。車両番号が重複していないか確認してください。':'車両を登録しました。');
- if(!error){$('vehicleNo').value='';$('vehicleType').value='';$('vehicleNotes').value='';await refresh()}
+ if(!error){$('vehicleNo').value='';$('vehicleType').value='';$('vehicleGroup').value='';$('groupOrder').value='0';$('vehicleOrder').value='0';$('vehicleNotes').value='';await refresh()}
 };
 $('addOperation').onclick=async()=>{
  const date=$('opDate').value,num=$('opNumber').value.trim();if(!date||!num){msg('opMsg','運用日と運番を入力してください。');return}
