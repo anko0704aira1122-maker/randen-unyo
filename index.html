@@ -25,7 +25,7 @@ async function loadPublicVehicles(){
  let result;
  try{
   result=await Promise.race([
-   supabaseClient.from('vehicles').select('vehicle_number,vehicle_type,body_color,notes,group_name,group_order,display_order').order('group_order').order('group_name').order('display_order').order('vehicle_number'),
+   supabaseClient.from('vehicles').select('id,vehicle_number,vehicle_type,body_color,notes,group_name,group_order,display_order').order('group_order').order('group_name').order('display_order').order('vehicle_number'),
    new Promise((_,reject)=>setTimeout(()=>reject(new Error('通信がタイムアウトしました')),12000))
   ]);
  }catch(e){
