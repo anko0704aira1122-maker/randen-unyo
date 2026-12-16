@@ -16,6 +16,7 @@
 <nav><button class="active" data-page="home"><span>⌂</span>ホーム</button><button data-page="ops"><span>▤</span>運用表</button><button data-page="position"><span>🚋</span>在線</button><button data-page="calendar"><span>▦</span>カレンダー</button><button data-page="more"><span>•••</span>その他</button></nav>
 <script>
 const app=document.getElementById('app');
+function esc(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 const supabaseClient=window.supabase.createClient('https://nvlyxqefdbasgiazsgef.supabase.co','sb_publishable_vCchIS8zGbSWiOqAU2k3xA_6GV6wCvl');
 async function loadPublicVehicles(){
  const target=document.getElementById('publicVehicleList');
