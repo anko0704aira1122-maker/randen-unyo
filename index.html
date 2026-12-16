@@ -60,7 +60,9 @@ async function loadOperationsBoard(){
  sections.forEach(section=>{
   const sectionCols=cols.filter(c=>c.section_name===section);
   html+='<h3 style="background:#45596b;color:white;padding:12px;border-radius:8px;margin:14px 0 8px">'+esc(section)+'</h3><div class="board-wrap"><table class="board"><thead><tr><th>車両</th>'+sectionCols.map(col=>'<th>'+esc(col.column_label)+'</th>').join('')+'</tr></thead><tbody>';
-  (vehicles||[]).forEach(v=>{
+  const sectionPosts=(posts||[]).filter(p=>p.section_name===section&&sectionCols.some(col=>col.id===p.column_id));
+  const visibleVehicles=(vehicles||[]).filter(v=>sectionPosts.some(p=>(p.vehicle_ids||[]).includes(v.id)));
+  visibleVehicles.forEach(v=>{
     html+='<tr><td class="vehicle-cell"><div style="display:flex;align-items:center;gap:7px;min-width:105px">'+(v.icon_url?'<img src="'+esc(v.icon_url)+'" alt="" style="width:38px;height:38px;object-fit:contain;background:white;border-radius:6px">':'')+'<span>'+esc(v.vehicle_number)+'</span></div></td>';
    sectionCols.forEach(col=>{
     const cell=(posts||[]).filter(p=>p.column_id===col.id&&(p.vehicle_ids||[]).includes(v.id));
