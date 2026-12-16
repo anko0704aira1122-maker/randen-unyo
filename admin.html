@@ -49,12 +49,22 @@ let client=null;
 const $=id=>document.getElementById(id);
 function msg(id,text){$(id).textContent=text}
 function show(id,on){$(id).classList.toggle('hidden',!on)}
-$('connect').onclick=()=>{
+function connectSupabase(saveSettings=true){
  const url=$('projectUrl').value.trim(),key=$('anonKey').value.trim();
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){msg('setupMsg','Project URLと公開用anon keyを確認してください。');return}
- try{client=window.supabase.createClient(url,key);show('auth',true);msg('setupMsg','接続設定を読み込みました。ログインしてください。');restoreSession();}
- catch(e){msg('setupMsg','接続設定を確認してください。')}
-};
+ try{
+  client=window.supabase.createClient(url,key);
+  if(saveSettings){localStorage.setItem('randenSupabaseProjectUrl',url);localStorage.setItem('randenSupabaseAnonKey',key);}
+  show('auth',true);msg('setupMsg','接続しました。次回から設定は自動で読み込まれます。');
+  restoreSession();
+ }catch(e){msg('setupMsg','接続設定を確認してください。')}
+}
+$('connect').onclick=()=>connectSupabase(true);
+(function loadSavedConnection(){
+ const url=localStorage.getItem('randenSupabaseProjectUrl')||'';
+ const key=localStorage.getItem('randenSupabaseAnonKey')||'';
+ if(url&&key){$('projectUrl').value=url;$('anonKey').value=key;connectSupabase(false);}
+})();
 async function restoreSession(){
  const {data:{session}}=await client.auth.getSession();
  if(!session)return;
