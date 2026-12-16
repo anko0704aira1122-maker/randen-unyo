@@ -15,13 +15,23 @@
 <nav><button class="active" data-page="home"><span>⌂</span>ホーム</button><button data-page="ops"><span>▤</span>運用表</button><button data-page="position"><span>🚋</span>在線</button><button data-page="calendar"><span>▦</span>カレンダー</button><button data-page="more"><span>•••</span>その他</button></nav>
 <script>
 const app=document.getElementById('app');
+const supabaseClient=window.supabase.createClient('https://nvlyxqefdbasgiazsgef.supabase.co','sb_publishable_vCchIS8zGbSWiOqAU2k3xA_6GV6wCvl');
+async function loadPublicVehicles(){
+ const target=document.getElementById('publicVehicleList');
+ if(!target)return;
+ target.innerHTML='<div class="empty">車両情報を読み込み中...</div>';
+ const {data,error}=await supabaseClient.from('vehicles').select('vehicle_number,vehicle_type,body_color,notes').order('vehicle_number');
+ if(error){target.innerHTML='<div class="empty">車両情報を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return;}
+ if(!data||data.length===0){target.innerHTML='<div class="empty">車両情報はまだ登録されていません。</div>';return;}
+ target.innerHTML=data.map(v=>'<div class="item" style="border-left:5px solid '+esc(v.body_color||'#6536a5')+'"><b>'+esc(v.vehicle_number)+'</b>'+(v.vehicle_type?' <span class="muted">'+esc(v.vehicle_type)+'</span>':'')+(v.notes?'<p class="muted">'+esc(v.notes)+'</p>':'')+'</div>').join('');
+}
 const views={
 home:'<section class="card"><h2>嵐電運用情報共有へようこそ</h2><p class="muted">嵐電の車両運用・在線情報・カレンダーを確認できるサイトです。現在、運用データは準備中です。</p></section><div class="quick"><button data-go="ops"><b>▤</b>運用表</button><button data-go="position"><b>🚋</b>車両在線</button><button data-go="calendar"><b>▦</b>運用カレンダー</button><button data-go="more"><b>•••</b>車両・過去の運用</button></div><section class="card"><h2>お知らせ</h2><div class="empty">現在、お知らせはありません。</div></section>',
 ops:'<section class="card"><h2>運用表</h2><p class="muted">日付ごとの運用番号と担当車両を表示します。</p><div class="empty">運用データはまだありません。</div></section><section class="card"><h2>過去の運用</h2><div class="empty">過去の運用データはまだありません。</div></section>',
 position:'<section class="card"><h2>車両在線情報</h2><p class="muted">管理者による更新内容を表示します。</p><div class="empty">在線情報はまだ登録されていません。</div></section>',
-more:'<section class="card"><h2>車両一覧</h2><div class="empty">車両情報はまだ登録されていません。</div></section><section class="card"><h2>時刻表</h2><div class="empty">時刻表情報は準備中です。</div></section><section class="card"><h2>このサイトについて</h2><p class="muted">嵐電の運用情報を共有するためのサイトです。</p></section><section class="card"><h2>運用管理ツール</h2><p class="muted">管理者専用ログインとデータ管理機能は開発中です。</p></section>'
+more:'<section class="card"><h2>車両一覧</h2><div id="publicVehicleList"><div class="empty">車両情報を読み込みます。</div></div></section><section class="card"><h2>時刻表</h2><div class="empty">時刻表情報は準備中です。</div></section><section class="card"><h2>このサイトについて</h2><p class="muted">嵐電の運用情報を共有するためのサイトです。</p></section><section class="card"><h2>運用管理ツール</h2><p class="muted">管理者専用ログインとデータ管理機能は開発中です。</p></section>'
 };
-function render(page){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));app.innerHTML=views[page]||views.home;app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>render(b.dataset.go));if(page==='calendar')calendar();}
+function render(page){document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',b.dataset.page===page));app.innerHTML=views[page]||views.home;if(page==='more')loadPublicVehicles();app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>render(b.dataset.go));if(page==='calendar')calendar();}
 function calendar(){let now=new Date(),y=now.getFullYear(),m=now.getMonth();app.innerHTML='<section class="card"><h2>運用カレンダー</h2><div style="display:flex;justify-content:space-between;align-items:center"><button class="month" id="prev">‹</button><b id="label"></b><button class="month" id="next">›</button></div><div class="calendar" id="days" style="margin-top:12px"></div><p class="muted">日付を選ぶと、その日の運用情報を確認できます。</p><div id="chosen" class="empty">日付を選択してください。</div></section>';function draw(){document.getElementById('label').textContent=y+'年 '+(m+1)+'月';let el=document.getElementById('days');let names=['日','月','火','水','木','金','土'];el.innerHTML=names.map(n=>'<div class="head">'+n+'</div>').join('');let first=new Date(y,m,1).getDay(),last=new Date(y,m+1,0).getDate();for(let i=0;i<first;i++)el.innerHTML+='<div></div>';for(let d=1;d<=last;d++){let c=y===now.getFullYear()&&m===now.getMonth()&&d===now.getDate()?'today':'';el.innerHTML+='<div class="'+c+'" data-day="'+d+'">'+d+'</div>'}el.querySelectorAll('[data-day]').forEach(x=>x.onclick=()=>document.getElementById('chosen').textContent=y+'年'+(m+1)+'月'+x.dataset.day+'日：運用情報はまだ登録されていません。');}draw();document.getElementById('prev').onclick=()=>{m--;if(m<0){m=11;y--}draw()};document.getElementById('next').onclick=()=>{m++;if(m>11){m=0;y++}draw()};}
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>render(b.dataset.page));render('home');
 </script>
