@@ -24,7 +24,7 @@
 <h2>管理者ログイン</h2>
 <label>メールアドレス</label><input id="email" type="email" autocomplete="username">
 <label>パスワード</label><input id="password" type="password" autocomplete="current-password">
-<button id="login">ログイン</button><button class="secondary" id="logout">ログアウト</button>
+<button id="login">ログイン</button><button class="secondary" id="signup">アカウントを新規作成</button><button class="secondary" id="logout">ログアウト</button><p class="muted">初回は新規作成を選び、メール確認が必要な場合は受信メールの案内に従ってください。</p>
 <div id="authMsg" class="status"></div>
 </section>
 <div id="tools" class="hidden">
@@ -61,6 +61,15 @@ $('login').onclick=async()=>{
  const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
  if(!admin){await client.auth.signOut();msg('authMsg','このアカウントには管理者権限がありません。');return}
  msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();
+};
+$('signup').onclick=async()=>{
+ if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
+ const email=$('email').value.trim(),password=$('password').value;
+ if(!email||!password){msg('authMsg','メールアドレスとパスワードを入力してください。');return}
+ if(password.length<8){msg('authMsg','パスワードは8文字以上にしてください。');return}
+ const {data,error}=await client.auth.signUp({email,password});
+ if(error){msg('authMsg','アカウントを作成できませんでした。入力内容や登録設定を確認してください。');return}
+ msg('authMsg',data.session?'アカウントを作成しました。管理者権限の設定がまだ必要です。':'確認メールを送信しました。メール内の案内を完了してください。その後、管理者権限の設定が必要です。');
 };
 $('logout').onclick=async()=>{if(client)await client.auth.signOut();show('tools',false);msg('authMsg','ログアウトしました。')};
 async function refresh(){
