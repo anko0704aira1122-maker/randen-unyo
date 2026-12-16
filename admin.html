@@ -5,7 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#6536a5">
 <title>運用管理ツール｜嵐電運用情報共有</title>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2">
+function setAdminPage(page){
+ const ops=$('adminOperationsPage'),vehicles=$('adminVehiclesPage');
+ if(!ops||!vehicles)return;
+ ops.classList.toggle('hidden',page!=='operations');
+ vehicles.classList.toggle('hidden',page!=='vehicles');
+ document.querySelectorAll('[data-admin-page]').forEach(b=>b.classList.toggle('active',b.dataset.adminPage===page));
+}
+document.querySelectorAll('[data-admin-page]').forEach(b=>b.addEventListener('click',()=>setAdminPage(b.dataset.adminPage)));
+</script>
 <style>
 :root{--p:#6536a5;--d:#482477;--bg:#f7f5fa;--line:#e9e4ef}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:#292536;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Kaku Gothic ProN",Meiryo,sans-serif;padding-bottom:30px}header{background:linear-gradient(120deg,#7548b2,#4c287d);color:white;padding:22px 18px}header h1{font-size:22px;margin:6px 0}header a{color:white;font-size:13px}main{max-width:760px;margin:auto;padding:14px}.card{background:white;border:1px solid var(--line);border-radius:15px;padding:16px;margin:12px 0}.card h2{font-size:18px;color:var(--d);margin:0 0 12px}label{display:block;font-size:13px;margin:10px 0 5px;color:#625b6c}input,select,textarea{width:100%;padding:11px;border:1px solid #dcd5e6;border-radius:9px;font-size:16px;background:white;color:#292536}button{border:0;border-radius:10px;padding:11px 15px;background:var(--p);color:white;font-size:15px;font-weight:600;margin:8px 6px 0 0}button.secondary{background:#eee8f5;color:var(--d)}button.danger{background:#a33d54}.groupFilters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;padding:12px;background:#fff;border:1px solid var(--line);border-radius:18px;margin:10px 0 14px}.groupFilters button{min-height:52px;border:2px solid #e0e2e7;background:#f5f6f8;color:#292d36;border-radius:13px;padding:10px 8px;font-size:14px;font-weight:700;margin:0}.groupFilters button.active{background:#252832;color:#fff;border-color:#252832;box-shadow:0 3px 8px #0002}@media(min-width:560px){.groupFilters{grid-template-columns:repeat(3,minmax(0,1fr))}}.muted{font-size:13px;color:#77717f;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}.item{border:1px solid var(--line);border-radius:10px;padding:12px;margin:14px 0}.vehicle-admin-card{border:1px solid var(--line);border-radius:13px;padding:14px;margin:0 0 18px;background:#fff}.vehicle-icon-preview{width:64px;height:64px;object-fit:contain;background:#fff;border-radius:12px;border:1px solid var(--line);display:block;margin:8px 0}.history-entry{margin:12px 0;padding:12px;border:1px solid #e9e4ef;border-radius:10px;background:#faf9fc}.hidden{display:none}.status{font-size:13px;padding:9px;background:#f5f1fa;border-radius:8px;margin-top:10px;white-space:pre-wrap}@media(max-width:520px){.row{grid-template-columns:1fr}}
 </style>
@@ -28,7 +37,9 @@
 <div id="authMsg" class="status"></div>
 </section>
 <div id="tools" class="hidden">
-<section class="card"><h2>車両を登録</h2>
+<nav id="adminMenu" class="groupFilters"><button type="button" class="active" data-admin-page="operations">運用表編集</button><button type="button" data-admin-page="vehicles">車両編集</button></nav>
+<div id="adminOperationsPage">
+<section class="card"><h2>運用表の列番を登録</h2>
 <div class="row"><div><label>車両番号</label><input id="vehicleNo" placeholder="例：101"></div><div><label>形式・種類</label><input id="vehicleType" placeholder="例：モボ"></div></div>
 <label>グループ名</label><input id="vehicleGroup" placeholder="例：モボ101形">
 <div class="row"><div><label>グループの表示順（小さい数字が先）</label><input id="groupOrder" type="number" value="0"></div><div><label>車両の表示順（小さい数字が先）</label><input id="vehicleOrder" type="number" value="0"></div></div>
@@ -49,6 +60,20 @@
 <label>メモ</label><input id="opNotes" placeholder="任意">
 <button id="addOperation">運用を登録</button><div id="opMsg" class="status"></div><div id="operationList"></div>
 </section>
+</div>
+<div id="adminVehiclesPage" class="hidden">
+<section class="card"><h2>車両編集・登録</h2>
+<p class="muted">車両の追加、アイコン、備考、運用期間などを編集できます。</p>
+<section class="card"><h2>車両を登録</h2>
+<div class="row"><div><label>車両番号</label><input id="vehicleNo" placeholder="例：101"></div><div><label>形式・種類</label><input id="vehicleType" placeholder="例：モボ"></div></div>
+<label>グループ名</label><input id="vehicleGroup" placeholder="例：モボ101形">
+<div class="row"><div><label>グループの表示順（小さい数字が先）</label><input id="groupOrder" type="number" value="0"></div><div><label>車両の表示順（小さい数字が先）</label><input id="vehicleOrder" type="number" value="0"></div></div>
+<label>車体色</label><input id="vehicleColor" type="color" value="#6536a5">
+<label>備考</label><textarea id="vehicleNotes" rows="3" placeholder="例：検査中・ラッピング車両・休車中など"></textarea>
+<button id="addVehicle">車両を登録</button><div id="vehicleMsg" class="status"></div><div id="vehicleList"></div>
+</section>
+</section>
+</div>
 </div>
 </main>
 <script>
