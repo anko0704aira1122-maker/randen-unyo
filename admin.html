@@ -56,8 +56,8 @@ $('connect').onclick=()=>{
 async function restoreSession(){
  const {data:{session}}=await client.auth.getSession();
  if(!session)return;
- const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',session.user.id).maybeSingle();
- if(admin){msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();}
+ const {data:isAdmin,error:adminError}=await client.rpc('is_admin');
+ if(!adminError && isAdmin){msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();}
  else{msg('authMsg','ログインできましたが、このアカウントには管理者権限がありません。');}
 }
 $('googleLogin').onclick=async()=>{
@@ -70,8 +70,8 @@ $('login').onclick=async()=>{
  const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
  if(error){msg('authMsg','ログインエラー: '+error.message+'（メールアドレスとパスワードを確認してください）');return}
  const {data}=await client.auth.getUser();
- const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
- if(!admin){await client.auth.signOut();msg('authMsg','このアカウントには管理者権限がありません。');return}
+ const {data:isAdmin,error:adminError}=await client.rpc('is_admin');
+ if(adminError || !isAdmin){await client.auth.signOut();msg('authMsg','このアカウントには管理者権限がありません。管理者登録を確認してください。');return}
  msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();
 };
 $('resetPassword').onclick=async()=>{
