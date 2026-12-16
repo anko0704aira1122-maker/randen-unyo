@@ -56,7 +56,7 @@ $('connect').onclick=()=>{
 $('login').onclick=async()=>{
  if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
  const {error}=await client.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
- if(error){msg('authMsg','ログインできませんでした。メールアドレスとパスワードを確認してください。');return}
+ if(error){msg('authMsg','ログインエラー: '+error.message+'（メールアドレスとパスワードを確認してください）');return}
  const {data}=await client.auth.getUser();
  const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
  if(!admin){await client.auth.signOut();msg('authMsg','このアカウントには管理者権限がありません。');return}
