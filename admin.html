@@ -24,7 +24,7 @@
 <h2>管理者ログイン</h2>
 <label>メールアドレス</label><input id="email" type="email" autocomplete="username">
 <label>パスワード</label><input id="password" type="password" autocomplete="current-password">
-<button id="login">ログイン</button><button class="secondary" id="signup">アカウントを新規作成</button><button class="secondary" id="logout">ログアウト</button><p class="muted">初回は新規作成を選び、メール確認が必要な場合は受信メールの案内に従ってください。</p>
+<button id="login">ログイン</button><button class="secondary" id="resetPassword">パスワードを再設定</button><button class="secondary" id="signup">アカウントを新規作成</button><button class="secondary" id="logout">ログアウト</button><p class="muted">初回は新規作成を選び、メール確認が必要な場合は受信メールの案内に従ってください。</p>
 <div id="authMsg" class="status"></div>
 </section>
 <div id="tools" class="hidden">
@@ -61,6 +61,15 @@ $('login').onclick=async()=>{
  const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',data.user.id).maybeSingle();
  if(!admin){await client.auth.signOut();msg('authMsg','このアカウントには管理者権限がありません。');return}
  msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();
+};
+$('resetPassword').onclick=async()=>{
+ if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
+ const email=$('email').value.trim();
+ if(!email){msg('authMsg','メールアドレスを入力してから押してください。');return}
+ const redirectTo='https://anko0704aira1122-maker.github.io/randen-unyo/admin.html';
+ const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
+ if(error){msg('authMsg','再設定メールを送信できませんでした: '+error.message);return}
+ msg('authMsg','パスワード再設定メールを送信しました。メール内のリンクを開いて、新しいパスワードを設定してください。');
 };
 $('signup').onclick=async()=>{
  if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
