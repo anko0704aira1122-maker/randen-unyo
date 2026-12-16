@@ -21,8 +21,18 @@ async function loadPublicVehicles(){
  const target=document.getElementById('publicVehicleList');
  if(!target)return;
  target.innerHTML='<div class="empty">車両情報を読み込み中...</div>';
- const {data,error}=await supabaseClient.from('vehicles').select('vehicle_number,vehicle_type,body_color,notes').order('vehicle_number');
- if(error){target.innerHTML='<div class="empty">車両情報を読み込めませんでした。時間をおいて再読み込みしてください。</div>';return;}
+ let result;
+ try{
+  result=await Promise.race([
+   supabaseClient.from('vehicles').select('vehicle_number,vehicle_type,body_color,notes').order('vehicle_number'),
+   new Promise((_,reject)=>setTimeout(()=>reject(new Error('通信がタイムアウトしました')),12000))
+  ]);
+ }catch(e){
+  target.innerHTML='<div class="empty">読み込みエラー：'+esc(e.message)+'。ページを再読み込みしてください。</div>';
+  return;
+ }
+ const {data,error}=result;
+ if(error){target.innerHTML='<div class="empty">読み込みエラー：'+esc(error.message)+'</div>';return;}
  if(!data||data.length===0){target.innerHTML='<div class="empty">車両情報はまだ登録されていません。</div>';return;}
  target.innerHTML=data.map(v=>'<div class="item" style="border-left:5px solid '+esc(v.body_color||'#6536a5')+'"><b>'+esc(v.vehicle_number)+'</b>'+(v.vehicle_type?' <span class="muted">'+esc(v.vehicle_type)+'</span>':'')+(v.notes?'<p class="muted">'+esc(v.notes)+'</p>':'')+'</div>').join('');
 }
