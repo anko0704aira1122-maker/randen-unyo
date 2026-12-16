@@ -24,7 +24,7 @@
 <h2>管理者ログイン</h2>
 <label>メールアドレス</label><input id="email" type="email" autocomplete="username">
 <label>パスワード</label><input id="password" type="password" autocomplete="current-password">
-<button id="login">ログイン</button><button class="secondary" id="resetPassword">パスワードを再設定</button><button class="secondary" id="signup">アカウントを新規作成</button><button class="secondary" id="logout">ログアウト</button><p class="muted">初回は新規作成を選び、メール確認が必要な場合は受信メールの案内に従ってください。</p>
+<button id="login">ログイン</button><button class="secondary" id="googleLogin">Googleでログイン</button><button class="secondary" id="resetPassword">パスワードを再設定</button><button class="secondary" id="signup">アカウントを新規作成</button><button class="secondary" id="logout">ログアウト</button><p class="muted">初回は新規作成を選び、メール確認が必要な場合は受信メールの案内に従ってください。</p>
 <div id="authMsg" class="status"></div>
 </section>
 <div id="tools" class="hidden">
@@ -50,8 +50,20 @@ function show(id,on){$(id).classList.toggle('hidden',!on)}
 $('connect').onclick=()=>{
  const url=$('projectUrl').value.trim(),key=$('anonKey').value.trim();
  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url)||!key){msg('setupMsg','Project URLと公開用anon keyを確認してください。');return}
- try{client=window.supabase.createClient(url,key);show('auth',true);msg('setupMsg','接続設定を読み込みました。ログインしてください。');}
+ try{client=window.supabase.createClient(url,key);show('auth',true);msg('setupMsg','接続設定を読み込みました。ログインしてください。');restoreSession();}
  catch(e){msg('setupMsg','接続設定を確認してください。')}
+};
+async function restoreSession(){
+ const {data:{session}}=await client.auth.getSession();
+ if(!session)return;
+ const {data:admin}=await client.from('admin_users').select('user_id').eq('user_id',session.user.id).maybeSingle();
+ if(admin){msg('authMsg','管理者としてログインしました。');show('tools',true);await refresh();}
+ else{msg('authMsg','ログインできましたが、このアカウントには管理者権限がありません。');}
+}
+$('googleLogin').onclick=async()=>{
+ if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
+ const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://anko0704aira1122-maker.github.io/randen-unyo/admin.html'}});
+ if(error)msg('authMsg','Googleログインを開始できませんでした: '+error.message);
 };
 $('login').onclick=async()=>{
  if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
