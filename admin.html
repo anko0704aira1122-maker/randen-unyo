@@ -102,7 +102,7 @@ async function restoreSession(){
 }
 $('googleLogin').onclick=async()=>{
  if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
- const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://anko0704aira1122-maker.github.io/randen-unyo/admin.html'}});
+ const {error}=await client.auth.signInWithOAuth({provider:'google',options:{redirectTo:'https://randen-info.pages.dev/admin.html'}});
  if(error)msg('authMsg','Googleログインを開始できませんでした: '+error.message);
 };
 $('login').onclick=async()=>{
@@ -118,7 +118,7 @@ $('resetPassword').onclick=async()=>{
  if(!client){msg('authMsg','先にデータベースへ接続してください。');return}
  const email=$('email').value.trim();
  if(!email){msg('authMsg','メールアドレスを入力してから押してください。');return}
- const redirectTo='https://anko0704aira1122-maker.github.io/randen-unyo/admin.html';
+ const redirectTo='https://randen-info.pages.dev/admin.html';
  const {error}=await client.auth.resetPasswordForEmail(email,{redirectTo});
  if(error){msg('authMsg','再設定メールを送信できませんでした: '+error.message);return}
  msg('authMsg','パスワード再設定メールを送信しました。メール内のリンクを開いて、新しいパスワードを設定してください。');
